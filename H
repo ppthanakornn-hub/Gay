@@ -1,0 +1,513 @@
+-- [[ bloxceeco back door ui + ระบบบินภาษาไทย + ระบบสุ่ม Emotes + SCRIPT HUB ]] --
+-- Clean, Responsive, Mobile-Friendly UI with Fixed Fly, Random Emotes & Script Hub
+
+local Library = {}
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+local CoreGui = game:GetService("CoreGui")
+local Players = game:GetService("Players")
+local RunService = game:GetService("RunService")
+local HttpService = game:GetService("HttpService")
+
+local LocalPlayer = Players.LocalPlayer
+
+-- รายชื่อ ID แอนิเมชัน Emotes ทางการของ Roblox
+local EmoteList = {
+    ["Wave"] = 507147982,
+    ["Point"] = 507149215,
+    ["Dance1"] = 50714214,
+    ["Dance2"] = 507148432,
+    ["Dance3"] = 507148606,
+    ["Laugh"] = 507148928,
+    ["Cheer"] = 507140685,
+    ["Tilt"] = 3337954443,
+    ["Stadium"] = 3338010159,
+    ["Salute"] = 3336421365
+}
+
+-- รายชื่อสคริปต์ยอดนิยมในระบบ Script Hub (สามารถมาเพิ่ม/แก้ไขตรงนี้ได้)
+local HubScripts = {
+    {
+        Name = "🚀 Hoho Hub (Multi-Game)",
+        Description = "สคริปต์ฟาร์มยอดนิยม รองรับหลายเกมมาก",
+        Source = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/acsu123/HOHO_H/main/Loading_Screen.lua"))()'
+    },
+    {
+        Name = "🍊 W-Azure Hub (Blox Fruits)",
+        Description = "สคริปต์ฟาร์ม Blox Fruits ตัวตึง ฟังก์ชันครบ",
+        Source = 'loadstring(game:HttpGet("https://api.luarmor.net/files/v3/loaders/3b2169cf53ca6159c54d91e4ca1f2d16.lua"))()'
+    },
+    {
+        Name = "🐱 Redz Hub (Mobile Friendly)",
+        Description = "เมนูใช้ง่าย ลื่นไหล เหมาะสำหรับมือถือ",
+        Source = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/REDZHUB/BloxFruits/main/redzhub.lua"))()'
+    },
+    {
+        Name = "⚡ Speed Hub X (King Legacy)",
+        Description = "สคริปต์ฟาร์มและลงดันสำหรับ King Legacy",
+        Source = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/SpeedHubX/KingLegacy/main/SpeedHubX.lua"))()'
+    },
+    {
+        Name = "🌀 Infinite Yield (Admin Command)",
+        Description = "คำสั่งแอดมินสารพัดประโยชน์ (Fly, Noclip, Speed)",
+        Source = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/EdgeIY/infiniteyield/master/source"))()'
+    }
+}
+
+function Library:CreateWindow()
+    -- ล้างของเก่าทิ้งก่อนเพื่อกันสคริปต์ซ้อนกันเวลารันซ้ำ
+    if CoreGui:FindFirstChild("BloxceecoBackdoorUI_V3") then
+        CoreGui["BloxceecoBackdoorUI_V3"]:Destroy()
+    end
+
+    -- Create ScreenGui
+    local ScreenGui = Instance.new("ScreenGui")
+    ScreenGui.Name = "BloxceecoBackdoorUI_V3"
+    ScreenGui.ResetOnSpawn = false
+    
+    if syn and syn.protect_gui then
+        syn.protect_gui(ScreenGui)
+        ScreenGui.Parent = CoreGui
+    elseif gethui then
+        ScreenGui.Parent = gethui()
+    else
+        ScreenGui.Parent = CoreGui
+    end
+
+    ----------------------------------------------------
+    -- STEP 1: DEVICE SELECTOR SCREEN
+    ----------------------------------------------------
+    local SelectorFrame = Instance.new("Frame")
+    SelectorFrame.Name = "DeviceSelector"
+    SelectorFrame.Size = UDim2.new(0, 300, 0, 180)
+    SelectorFrame.Position = UDim2.new(0.5, -150, 0.5, -90)
+    SelectorFrame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    SelectorFrame.BorderSizePixel = 0
+    SelectorFrame.Parent = ScreenGui
+
+    local SelectorCorner = Instance.new("UICorner")
+    SelectorCorner.CornerRadius = UDim.new(0, 10)
+    SelectorCorner.Parent = SelectorFrame
+
+    local SelectorTitle = Instance.new("TextLabel")
+    SelectorTitle.Size = UDim2.new(1, 0, 0, 40)
+    SelectorTitle.BackgroundTransparency = 1
+    SelectorTitle.Text = "Select Your Device / เลือกอุปกรณ์"
+    SelectorTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    SelectorTitle.TextSize = 16
+    SelectorTitle.Font = Enum.Font.SourceSansBold
+    SelectorTitle.Parent = SelectorFrame
+
+    ----------------------------------------------------
+    -- MAIN UI FRAME
+    ----------------------------------------------------
+    local MainFrame = Instance.new("Frame")
+    MainFrame.Name = "MainFrame"
+    MainFrame.BackgroundColor3 = Color3.fromRGB(30, 30, 30)
+    MainFrame.BorderSizePixel = 0
+    MainFrame.Visible = false
+    MainFrame.Parent = ScreenGui
+
+    local MainCorner = Instance.new("UICorner")
+    MainCorner.CornerRadius = UDim.new(0, 8)
+    MainCorner.Parent = MainFrame
+
+    local TopBar = Instance.new("Frame")
+    TopBar.Name = "TopBar"
+    TopBar.Size = UDim2.new(1, 0, 0, 35)
+    TopBar.BackgroundColor3 = Color3.fromRGB(20, 20, 20)
+    TopBar.BorderSizePixel = 0
+    TopBar.Parent = MainFrame
+    
+    local TopBarCorner = Instance.new("UICorner")
+    TopBarCorner.CornerRadius = UDim.new(0, 8)
+    TopBarCorner.Parent = TopBar
+
+    local MainTitle = Instance.new("TextLabel")
+    MainTitle.Size = UDim2.new(1, -40, 1, 0)
+    MainTitle.Position = UDim2.new(0, 10, 0, 0)
+    MainTitle.BackgroundTransparency = 1
+    MainTitle.Text = "bloxceeco back door ui + Hub"
+    MainTitle.TextColor3 = Color3.fromRGB(255, 255, 255)
+    MainTitle.TextSize = 16
+    MainTitle.Font = Enum.Font.SourceSansBold
+    MainTitle.TextXAlignment = Enum.TextXAlignment.Left
+    MainTitle.Parent = TopBar
+
+    local CloseButton = Instance.new("TextButton")
+    CloseButton.Size = UDim2.new(0, 30, 0, 30)
+    CloseButton.Position = UDim2.new(1, -35, 0, 2.5)
+    CloseButton.BackgroundTransparency = 1
+    CloseButton.Text = "X"
+    CloseButton.TextColor3 = Color3.fromRGB(200, 50, 50)
+    CloseButton.TextSize = 18
+    CloseButton.Font = Enum.Font.SourceSansBold
+    CloseButton.Parent = TopBar
+    
+    CloseButton.MouseButton1Click:Connect(function()
+        ScreenGui:Destroy()
+    end)
+
+    -- แท็บเลือกโหมด (Main Features VS Script Hub)
+    local TabBar = Instance.new("Frame")
+    TabBar.Name = "TabBar"
+    TabBar.Size = UDim2.new(1, 0, 0, 30)
+    TabBar.Position = UDim2.new(0, 0, 0, 35)
+    TabBar.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+    TabBar.BorderSizePixel = 0
+    TabBar.Parent = MainFrame
+
+    local MainTabBtn = Instance.new("TextButton")
+    MainTabBtn.Size = UDim2.new(0.5, 0, 1, 0)
+    MainTabBtn.BackgroundTransparency = 1
+    MainTabBtn.Text = "⚙️ ฟังก์ชันหลัก"
+    MainTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    MainTabBtn.Font = Enum.Font.SourceSansBold
+    MainTabBtn.TextSize = 14
+    MainTabBtn.Parent = TabBar
+
+    local HubTabBtn = Instance.new("TextButton")
+    HubTabBtn.Size = UDim2.new(0.5, 0, 1, 0)
+    HubTabBtn.Position = UDim2.new(0.5, 0, 0, 0)
+    HubTabBtn.BackgroundTransparency = 1
+    HubTabBtn.Text = "🚀 Script Hub"
+    HubTabBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+    HubTabBtn.Font = Enum.Font.SourceSansBold
+    HubTabBtn.TextSize = 14
+    HubTabBtn.Parent = TabBar
+
+    -- หน้าต่าง Container สำหรับ ฟังก์ชันหลัก
+    local MainContainer = Instance.new("ScrollingFrame")
+    MainContainer.Name = "MainContainer"
+    MainContainer.Size = UDim2.new(1, -10, 1, -75)
+    MainContainer.Position = UDim2.new(0, 5, 0, 70)
+    MainContainer.BackgroundTransparency = 1
+    MainContainer.BorderSizePixel = 0
+    MainContainer.ScrollBarThickness = 4
+    MainContainer.CanvasSize = UDim2.new(0, 0, 0, 200)
+    MainContainer.Parent = MainFrame
+
+    local MainListLayout = Instance.new("UIListLayout")
+    MainListLayout.Parent = MainContainer
+    MainListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    MainListLayout.Padding = UDim.new(0, 5)
+
+    -- หน้าต่าง Container สำหรับ Script Hub
+    local HubContainer = Instance.new("ScrollingFrame")
+    HubContainer.Name = "HubContainer"
+    HubContainer.Size = UDim2.new(1, -10, 1, -75)
+    HubContainer.Position = UDim2.new(0, 5, 0, 70)
+    HubContainer.BackgroundTransparency = 1
+    HubContainer.BorderSizePixel = 0
+    HubContainer.ScrollBarThickness = 4
+    HubContainer.Visible = false
+    HubContainer.CanvasSize = UDim2.new(0, 0, 0, 350)
+    HubContainer.Parent = MainFrame
+
+    local HubListLayout = Instance.new("UIListLayout")
+    HubListLayout.Parent = HubContainer
+    HubListLayout.SortOrder = Enum.SortOrder.LayoutOrder
+    HubListLayout.Padding = UDim.new(0, 5)
+
+    -- ฟังก์ชันสลับแท็บ
+    MainTabBtn.MouseButton1Click:Connect(function()
+        MainContainer.Visible = true
+        HubContainer.Visible = false
+        MainTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        HubTabBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+    end)
+
+    HubTabBtn.MouseButton1Click:Connect(function()
+        MainContainer.Visible = false
+        HubContainer.Visible = true
+        MainTabBtn.TextColor3 = Color3.fromRGB(150, 150, 150)
+        HubTabBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+    end)
+
+    -- การปรับขนาดตามอุปกรณ์ (ขยายเพิ่มเพื่อรองรับ Script Hub)
+    local function SetupUI(deviceType)
+        SelectorFrame.Visible = false
+        MainFrame.Visible = true
+
+        if deviceType == "PC" then
+            MainFrame.Size = UDim2.new(0, 360, 0, 320)
+            MainFrame.Position = UDim2.new(0.5, -180, 0.5, -160)
+        elseif deviceType == "Mobile" then
+            MainFrame.Size = UDim2.new(0, 280, 0, 280)
+            MainFrame.Position = UDim2.new(0.5, -140, 0.5, -140)
+            MainContainer.ScrollBarThickness = 6
+            HubContainer.ScrollBarThickness = 6
+        end
+    end
+
+    local PCButton = Instance.new("TextButton")
+    PCButton.Size = UDim2.new(0, 110, 0, 40)
+    PCButton.Position = UDim2.new(0, 30, 0, 70)
+    PCButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    PCButton.Text = "PC"
+    PCButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    PCButton.Font = Enum.Font.SourceSansBold
+    PCButton.TextSize = 16
+    PCButton.Parent = SelectorFrame
+    Instance.new("UICorner", PCButton).CornerRadius = UDim.new(0, 6)
+
+    local MobileButton = Instance.new("TextButton")
+    MobileButton.Size = UDim2.new(0, 110, 0, 40)
+    MobileButton.Position = UDim2.new(0, 160, 0, 70)
+    MobileButton.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+    MobileButton.Text = "Android / Mobile"
+    MobileButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    MobileButton.Font = Enum.Font.SourceSansBold
+    MobileButton.TextSize = 14
+    MobileButton.Parent = SelectorFrame
+    Instance.new("UICorner", MobileButton).CornerRadius = UDim.new(0, 6)
+
+    PCButton.MouseButton1Click:Connect(function() SetupUI("PC") end)
+    MobileButton.MouseButton1Click:Connect(function() SetupUI("Mobile") end)
+
+    -- Draggable System (ระบบลากหน้าต่าง)
+    local dragging, dragInput, dragStart, startPos
+    local function update(input)
+        local delta = input.Position - dragStart
+        MainFrame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + delta.X, startPos.Y.Scale, startPos.Y.Offset + delta.Y)
+    end
+    TopBar.InputBegan:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            dragStart = input.Position
+            startPos = MainFrame.Position
+            input.Changed:Connect(function()
+                if input.UserInputState == Enum.UserInputState.End then dragging = false end
+            end)
+        end
+    end)
+    TopBar.InputChanged:Connect(function(input)
+        if input.UserInputType == Enum.UserInputType.MouseMovement or input.UserInputType == Enum.UserInputType.Touch then dragInput = input end
+    end)
+    UserInputService.InputChanged:Connect(function(input)
+        if input == dragInput and dragging then update(input) end
+    end)
+
+    ----------------------------------------------------
+    -- 🕊️ ระบบการบินภาษาไทย
+    ----------------------------------------------------
+    local flying = false
+    local flySpeed = 50
+    local BodyGyro, BodyVelocity
+    local FlyConnection
+
+    local FlyButton = Instance.new("TextButton")
+    FlyButton.Name = "FlyButton"
+    FlyButton.Size = UDim2.new(1, -10, 0, 40)
+    FlyButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+    FlyButton.Text = "ระบบบิน: ปิดอยู่ ❌"
+    FlyButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    FlyButton.TextSize = 15
+    FlyButton.Font = Enum.Font.SourceSansBold
+    FlyButton.LayoutOrder = 1
+    FlyButton.Parent = MainContainer
+    Instance.new("UICorner", FlyButton).CornerRadius = UDim.new(0, 5)
+
+    local function StartFlying()
+        local character = LocalPlayer.Character or LocalPlayer.CharacterAdded:Wait()
+        local root = character:WaitForChild("HumanoidRootPart")
+        local humanoid = character:WaitForChild("Humanoid")
+        local camera = workspace.CurrentCamera
+        
+        humanoid.PlatformStand = true
+        
+        BodyGyro = Instance.new("BodyGyro")
+        BodyGyro.P = 9e4
+        BodyGyro.maxTorque = Vector3.new(9e9, 9e9, 9e9)
+        BodyGyro.cframe = root.CFrame
+        BodyGyro.Parent = root
+        
+        BodyVelocity = Instance.new("BodyVelocity")
+        BodyVelocity.velocity = Vector3.new(0, 0, 0)
+        BodyVelocity.maxForce = Vector3.new(9e9, 9e9, 9e9)
+        BodyVelocity.Parent = root
+        
+        FlyConnection = RunService.RenderStepped:Connect(function()
+            if flying and character and root and humanoid then
+                BodyGyro.cframe = camera.CFrame
+                local moveDir = humanoid.MoveDirection
+                
+                if moveDir.Magnitude > 0 then
+                    BodyVelocity.velocity = moveDir * flySpeed
+                else
+                    BodyVelocity.velocity = Vector3.new(0, 0.1, 0)
+                end
+            end
+        end)
+    end
+
+    local function StopFlying()
+        if FlyConnection then FlyConnection:Disconnect() end
+        if BodyGyro then BodyGyro:Destroy() end
+        if BodyVelocity then BodyVelocity:Destroy() end
+        local character = LocalPlayer.Character
+        if character then
+            local humanoid = character:FindFirstChildOfClass("Humanoid")
+            if humanoid then humanoid.PlatformStand = false end
+        end
+    end
+
+    FlyButton.MouseButton1Click:Connect(function()
+        flying = not flying
+        if flying then
+            FlyButton.Text = "ระบบบิน: เปิดทำงาน 🕊️"
+            FlyButton.BackgroundColor3 = Color3.fromRGB(50, 180, 50)
+            StartFlying()
+        else
+            FlyButton.Text = "ระบบบิน: ปิดอยู่ ❌"
+            FlyButton.BackgroundColor3 = Color3.fromRGB(200, 50, 50)
+            StopFlying()
+        end
+    end)
+
+    ----------------------------------------------------
+    -- 🕺🏼 ระบบสุ่มท่าเต้น/ท่าทาง
+    ----------------------------------------------------
+    local CurrentTrack = nil
+
+    local function StopCurrentEmote()
+        if CurrentTrack then
+            CurrentTrack:Stop()
+            CurrentTrack:Destroy()
+            CurrentTrack = nil
+        end
+    end
+
+    local EmoteButton = Instance.new("TextButton")
+    EmoteButton.Name = "RandomEmoteButton"
+    EmoteButton.Size = UDim2.new(1, -10, 0, 40)
+    EmoteButton.BackgroundColor3 = Color3.fromRGB(138, 43, 226)
+    EmoteButton.Text = "🎲 สุ่มท่าทาง / Random Emote"
+    EmoteButton.TextColor3 = Color3.fromRGB(255, 255, 255)
+    EmoteButton.TextSize = 14
+    EmoteButton.Font = Enum.Font.SourceSansBold
+    EmoteButton.LayoutOrder = 2
+    EmoteButton.Parent = MainContainer
+    Instance.new("UICorner", EmoteButton).CornerRadius = UDim.new(0, 5)
+
+    EmoteButton.MouseButton1Click:Connect(function()
+        local character = LocalPlayer.Character
+        if not character then return end
+        local humanoid = character:FindFirstChildOfClass("Humanoid")
+        if not humanoid then return end
+        
+        StopCurrentEmote()
+        
+        local keys = {}
+        for name, _ in pairs(EmoteList) do table.insert(keys, name) end
+        local randomName = keys[math.random(1, #keys)]
+        local randomAssetId = EmoteList[randomName]
+        
+        local animation = Instance.new("Animation")
+        animation.AnimationId = "rbxassetid://" .. randomAssetId
+        
+        local animator = humanoid:FindFirstChildOfClass("Animator") or humanoid:new("Animator")
+        CurrentTrack = animator:LoadAnimation(animation)
+        CurrentTrack:Play()
+        
+        EmoteButton.Text = "🕺 เล่นท่า: " .. randomName
+        task.spawn(function()
+            task.wait(2)
+            EmoteButton.Text = "🎲 สุ่มท่าทาง / Random Emote"
+        end)
+    end)
+
+    local StopEmoteButton = Instance.new("TextButton")
+    StopEmoteButton.Name = "StopEmoteButton"
+    StopEmoteButton.Size = UDim2.new(1, -10, 0, 35)
+    StopEmoteButton.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+    StopEmoteButton.Text = "🛑 หยุดท่าทางทั้งหมด"
+    StopEmoteButton.TextColor3 = Color3.fromRGB(200, 200, 200)
+    StopEmoteButton.TextSize = 13
+    StopEmoteButton.Font = Enum.Font.SourceSansBold
+    StopEmoteButton.LayoutOrder = 3
+    StopEmoteButton.Parent = MainContainer
+    Instance.new("UICorner", StopEmoteButton).CornerRadius = UDim.new(0, 5)
+    
+    StopEmoteButton.MouseButton1Click:Connect(StopCurrentEmote)
+
+    ----------------------------------------------------
+    -- 📂 ระบบ SCRIPT HUB (สร้างปุ่มสคริปต์อัตโนมัติ)
+    ----------------------------------------------------
+    for index, data in ipairs(HubScripts) do
+        local ScriptCard = Instance.new("Frame")
+        ScriptCard.Name = "ScriptCard_" .. index
+        ScriptCard.Size = UDim2.new(1, -10, 0, 55)
+        ScriptCard.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+        ScriptCard.BorderSizePixel = 0
+        ScriptCard.Parent = HubContainer
+        Instance.new("UICorner", ScriptCard).CornerRadius = UDim.new(0, 6)
+
+        local ScrName = Instance.new("TextLabel")
+        ScrName.Size = UDim2.new(0.7, 0, 0.5, 0)
+        ScrName.Position = UDim2.new(0, 8, 0, 4)
+        ScrName.BackgroundTransparency = 1
+        ScrName.Text = data.Name
+        ScrName.TextColor3 = Color3.fromRGB(255, 215, 0) -- สีทองเด่นๆ
+        ScrName.TextSize = 13
+        ScrName.Font = Enum.Font.SourceSansBold
+        ScrName.TextXAlignment = Enum.TextXAlignment.Left
+        ScrName.Parent = ScriptCard
+
+        local ScrDesc = Instance.new("TextLabel")
+        ScrDesc.Size = UDim2.new(0.7, 0, 0.5, 0)
+        ScrDesc.Position = UDim2.new(0, 8, 0.5, 0)
+        ScrDesc.BackgroundTransparency = 1
+        ScrDesc.Text = data.Description
+        ScrDesc.TextColor3 = Color3.fromRGB(180, 180, 180)
+        ScrDesc.TextSize = 11
+        ScrDesc.Font = Enum.Font.SourceSans
+        ScrDesc.TextXAlignment = Enum.TextXAlignment.Left
+        ScrDesc.Parent = ScriptCard
+
+        local RunBtn = Instance.new("TextButton")
+        RunBtn.Size = UDim2.new(0.25, -5, 0.7, 0)
+        RunBtn.Position = UDim2.new(0.75, 0, 0.15, 0)
+        RunBtn.BackgroundColor3 = Color3.fromRGB(0, 128, 255)
+        RunBtn.Text = "EXECUTE"
+        RunBtn.TextColor3 = Color3.fromRGB(255, 255, 255)
+        RunBtn.Font = Enum.Font.SourceSansBold
+        RunBtn.TextSize = 11
+        RunBtn.Parent = ScriptCard
+        Instance.new("UICorner", RunBtn).CornerRadius = UDim.new(0, 4)
+
+        -- ฟังก์ชันเมื่อกดรันสคริปต์ในตัว Hub
+        RunBtn.MouseButton1Click:Connect(function()
+            local success, err = pcall(function()
+                local func = loadstring(data.Source)
+                if func then
+                    task.spawn(func)
+                else
+                    error("Loadstring returned nil")
+                end
+            end)
+            
+            if success then
+                RunBtn.Text = "✅ สำเร็จ!"
+                RunBtn.BackgroundColor3 = Color3.fromRGB(50, 180, 50)
+            else
+                RunBtn.Text = "❌ ล้มเหลว"
+                RunBtn.BackgroundColor3 = Color3.fromRGB(180, 50, 50)
+                warn("Hub Error: " .. tostring(err))
+            end
+            
+            task.wait(1.5)
+            RunBtn.Text = "EXECUTE"
+            RunBtn.BackgroundColor3 = Color3.fromRGB(0, 128, 255)
+        end)
+    end
+
+    -- เคลียร์สถานะเมื่อตัวละครเกิดใหม่
+    LocalPlayer.CharacterAdded:Connect(function()
+        task.wait(0.5)
+        if flying then StartFlying() end
+        CurrentTrack = nil
+    end)
+end
+
+Library:CreateWindow()
